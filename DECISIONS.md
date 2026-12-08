@@ -14,3 +14,9 @@
 
 ## Indicateurs
 - **PPDA** : définition classique, **sans** les événements « pression ». Formule à écrire dans `docs/indicateurs.md` (à créer).
+
+## Coordonnées StatsBomb
+- **Référentiel** : coordonnées normalisées par équipe. Pour chaque événement, `x = 0` est le but de l'équipe qui fait l'action, `x = 120` est le but adverse. **Pas d'inversion à faire entre 1re et 2e mi-temps.**
+- **Vérifié le 6 décembre 2026** sur le Clásico J31 (`match_id=267533`) : les `x` moyens des joueurs (Messi, Busquets, Modrić, Kroos) et du gardien sont stables entre les deux mi-temps.
+- **Conséquence pour les indicateurs croisés** (PPDA, field tilt, etc.) : quand on utilise les événements de l'adversaire dans notre repère, il faut **inverser** les `x` : `x_nous = 120 - x_adversaire`.
+- **Conséquence pour les indicateurs d'une seule équipe** : aucun ajustement, on utilise `x` tel quel.
