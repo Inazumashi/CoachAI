@@ -16,7 +16,7 @@ PPDA_HIGH_ZONE_MIN_X = 48.0
 PPDA_OPPONENT_MAX_X = PITCH_LENGTH - PPDA_HIGH_ZONE_MIN_X  # 72.0
 COUNTERPRESS_WINDOW_SEC = 5.0
 
-DEFENSIVE_ACTION_TYPES = ("Duel", "Interception", "Pressure", "Foul Committed")
+DEFENSIVE_ACTION_TYPES = ("Duel", "Interception", "Foul Committed")
 TURNOVER_TYPES = ("Dispossessed", "Miscontrol")
 COUNTERPRESS_REACTION_TYPES = ("Pressure", "Ball Recovery")
 
@@ -46,8 +46,8 @@ def compute_ppda(events: pd.DataFrame, team_name: str) -> float:
     Classical definition (without Pressure in the numerator):
     - Numerator: opponent passes in the high zone (X_team >= 48 <=> X_opp <= 72),
       excluding Goal Kicks.
-    - Denominator: team defensive actions (Duel, Interception, Pressure, Foul Committed)
-      in the same zone (X_team >= 48).
+    - Denominator: team defensive actions (Duel, Interception, Foul Committed)
+      in the same zone (X_team >= 48), strictly excluding Pressure.
     """
     if events.empty:
         return float("nan")
