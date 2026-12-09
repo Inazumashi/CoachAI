@@ -48,7 +48,7 @@ $$X_{dans\_repere\_de\_A} = 120.0 - X_{evenement\_de\_B}$$
 * **Formule :**
   $$\text{PPDA} = \frac{N(\text{Passes adverses réussies ou incomplètes avec } X_{adv} \le 72.0)}{N(\text{Actions défensives de l'équipe avec } X \ge 48.0)}$$
   * Numérateur : événements adverses où `type == 'Pass'` (hors remises en jeu arrêtées de type dégagement de but `pass_type == 'Goal Kick'`).
-  * Dénominateur (actions défensives de notre équipe) : événements où `type` est dans `{'Duel', 'Interception', 'Pressure', 'Foul Committed'}`.
+  * Dénominateur (actions défensives de notre équipe) : événements où `type` est dans `(Duel, Interception, Foul Committed)` (définition classique, sans les pressions).
 * **Unité :** ratio (nombre de passes adverses accordées par action défensive).
 
 #### 2. Contre-pressing (Taux de réaction immédiate après perte)
