@@ -13,7 +13,13 @@
 | Ligue 1 | 2015/2016 | 7 | 27 |
 
 ## Indicateurs
-- **PPDA** : définition classique, **sans** les événements « pression ». Formule à écrire dans `docs/indicateurs.md` (à créer).
+- **PPDA** : définition classique, **sans** les événements « pression ». Formule figée dans `docs/indicateurs.md` (v1.1).
+- **Seuil de passe longue** : `LONG_PASS_MIN_LENGTH = 35.0` unités StatsBomb (~32 mètres, Q84 global), retenu par **convention** (contrairement au seuil gardien `40.0` issu d'un creux bimodal observé).
+- **xG StatsBomb temporaire** : les indicateurs de création/finition et de transition (#12, #13, #14) utilisent temporairement la colonne native `shot_statsbomb_xg` (hors penaltys) en attendant l'entraînement et l'intégration de notre modèle xG interne sur les 4 championnats (`all_matches.parquet`).
+
+## Protocole expérimental et match de démo
+- **Date de coupure (anti-leakage)** : pour toute analyse ou prédiction d'un match à une date $D$, seuls les matchs strictement antérieurs (`match_date < D`) sont autorisés (implémenté dans `src/common/history.py::get_previous_matches`).
+- **Match de démo** : Clásico J31 de La Liga 2015/2016 — **FC Barcelona vs Real Madrid** (`match_id=267533`, disputé le `2016-04-02`).
 
 ## Coordonnées StatsBomb
 - **Référentiel** : coordonnées normalisées par équipe. Pour chaque événement, `x = 0` est le but de l'équipe qui fait l'action, `x = 120` est le but adverse. **Pas d'inversion à faire entre 1re et 2e mi-temps.**

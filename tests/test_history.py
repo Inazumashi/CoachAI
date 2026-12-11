@@ -4,12 +4,15 @@ from pathlib import Path
 import sys
 
 import pandas as pd
+import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.common.history import get_previous_matches  # noqa: E402
+
+LALIGA_MATCHES_PATH = PROJECT_ROOT / "data" / "processed" / "matches_laliga_1516.parquet"
 
 
 def test_get_previous_matches_ignores_future_and_same_day() -> None:
@@ -33,10 +36,13 @@ def test_get_previous_matches_ignores_future_and_same_day() -> None:
     assert 5 not in prev["match_id"].values  # autre equipe exclue
 
 
+@pytest.mark.skipif(
+    not LALIGA_MATCHES_PATH.exists(),
+    reason="Données locales absentes : data/processed/matches_laliga_1516.parquet",
+)
 def test_get_previous_matches_real_clasico_count() -> None:
     """Verify Real Madrid has exactly 30 prior matches before J31 (2016-04-02)."""
-    matches_path = PROJECT_ROOT / "data" / "processed" / "matches_laliga_1516.parquet"
-    matches = pd.read_parquet(matches_path)
+    matches = pd.read_parquet(LALIGA_MATCHES_PATH)
 
     prev = get_previous_matches("Real Madrid", "2016-04-02", matches)
 

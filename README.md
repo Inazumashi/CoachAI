@@ -39,3 +39,30 @@ Une fois activé, `(.venv)` apparaît au début de la ligne de commande.
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
+
+## Ordre d'exécution du pipeline
+
+Une fois l'environnement virtuel activé, exécute les scripts dans cet ordre depuis la racine du dépôt :
+
+```bash
+# 1. Télécharger les matchs de La Liga 2015/2016 (380 matchs)
+python -m src.ingestion.download_matches
+
+# 2. Télécharger les événements de La Liga 2015/2016
+python -m src.ingestion.download_events
+
+# 3. Télécharger Premier League, Serie A et Ligue 1 2015/2016 + fusionner dans all_matches.parquet
+python -m src.ingestion.download_all_leagues
+
+# 4. Calculer les indicateurs tactiques sur les 380 matchs de Liga
+python -m src.indicators.compute_all
+
+# 5. Lancer les tests unitaires
+pytest -v
+```
+
+## Données et licence StatsBomb
+
+Ce projet utilise les données publiques **StatsBomb Open Data** via la bibliothèque `statsbombpy`.  
+Conformément aux conditions d'utilisation de StatsBomb Open Data (usage non commercial, recherche et éducation), **toute utilisation ou publication issue de ce dépôt doit mentionner explicitement StatsBomb comme source des données** (*Data provided by StatsBomb / StatsBomb Open Data*).
+

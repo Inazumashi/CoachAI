@@ -6,3 +6,6 @@ matplotlib==3.11.1
 mplsoccer==1.8.0
 scikit-learn==1.9.0
 tqdm==4.70.0
+pytest==9.1.1
+nbconvert==7.17.1
+ipykernel==7.3.0
