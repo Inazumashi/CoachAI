@@ -71,10 +71,10 @@ def compute_short_goal_kicks_pct(events: pd.DataFrame, team_name: str) -> float:
 
 
 def compute_vertical_speed(events: pd.DataFrame, team_name: str) -> float:
-    """Compute vertical progression speed (X units gained per minute of possession).
+    """Compute vertical progression speed (forward X units gained per second of possession).
 
-    Sums `pass_end_location[0] - location[0]` over completed passes of `team_name`,
-    divided by total possession time of `team_name` in minutes.
+    Sums `max(0, pass_end_location[0] - location[0])` over completed passes of `team_name`,
+    divided by total possession time of `team_name` in seconds.
     """
     if events.empty:
         return float("nan")
@@ -93,7 +93,7 @@ def compute_vertical_speed(events: pd.DataFrame, team_name: str) -> float:
     if not valid.any():
         return float("nan")
 
-    total_x_gain = float((x_end.loc[valid] - x_start.loc[valid]).sum())
+    total_x_gain = float((x_end.loc[valid] - x_start.loc[valid]).clip(lower=0.0).sum())
 
     team_poss = events[events["possession_team"] == team_name].copy()
     if team_poss.empty:
@@ -106,11 +106,11 @@ def compute_vertical_speed(events: pd.DataFrame, team_name: str) -> float:
         lambda s: float(s.max() - s.min())
     )
     valid_durations = poss_durations[poss_durations >= MIN_POSSESSION_SECONDS]
-    poss_minutes = float(valid_durations.sum() / 60.0)
-    if poss_minutes <= 0.0:
+    poss_seconds = float(valid_durations.sum())
+    if poss_seconds <= 0.0:
         return float("nan")
 
-    return float(total_x_gain / poss_minutes)
+    return float(total_x_gain / poss_seconds)
 
 
 def _load_clasico_events() -> pd.DataFrame:
@@ -133,4 +133,4 @@ if __name__ == "__main__":
         print(f"\nÉquipe : {team}")
         print(f"  - % passes longues         : {long_pct:.1f} %")
         print(f"  - % sorties courtes gardien: {gk_short_pct:.1f} %")
-        print(f"  - Vitesse verticale        : {vert_speed:.1f} unités X/min")
+        print(f"  - Vitesse verticale        : {vert_speed:.2f} unités X/s")

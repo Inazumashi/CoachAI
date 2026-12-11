@@ -78,10 +78,23 @@ def compute_ppda(events: pd.DataFrame, team_name: str) -> float:
     return float(n_opp_passes / n_def_actions)
 
 
+def _turnover_mask(events: pd.DataFrame) -> pd.Series:
+    """Return boolean mask for turnovers: Dispossessed, Miscontrol, failed passes, failed dribbles."""
+    mask = events["type"].isin(TURNOVER_TYPES)
+    if "pass_outcome" in events.columns:
+        mask = mask | ((events["type"] == "Pass") & events["pass_outcome"].notna())
+    if "dribble_outcome" in events.columns:
+        mask = mask | (
+            (events["type"] == "Dribble") & (events["dribble_outcome"] == "Incomplete")
+        )
+    return mask
+
+
 def compute_counterpress(events: pd.DataFrame, team_name: str) -> float:
     """Compute counter-pressing reaction rate (%) within 5.0 seconds after a turnover.
 
-    Turnovers are `Dispossessed` and `Miscontrol` events by `team_name`.
+    Turnovers are `Dispossessed`, `Miscontrol`, failed passes (`pass_outcome` not null),
+    and failed dribbles (`dribble_outcome == 'Incomplete'`) by `team_name`.
     A turnover is counted as counter-pressed if a `Pressure` or `Ball Recovery`
     by `team_name` occurs within 5.0 seconds in the same period.
     """
@@ -96,7 +109,7 @@ def compute_counterpress(events: pd.DataFrame, team_name: str) -> float:
         team_events["minute"].astype(float) * 60.0 + team_events["second"].astype(float)
     )
 
-    turnovers = team_events[team_events["type"].isin(TURNOVER_TYPES)]
+    turnovers = team_events[_turnover_mask(team_events)]
     if turnovers.empty:
         return 0.0
 

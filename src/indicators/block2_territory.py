@@ -36,8 +36,20 @@ def _extract_x(series: pd.Series) -> pd.Series:
     return series.map(_get_x)
 
 
+def _turnover_mask(events: pd.DataFrame) -> pd.Series:
+    """Return boolean mask for turnovers: Dispossessed, Miscontrol, failed passes, failed dribbles."""
+    mask = events["type"].isin(TURNOVER_TYPES)
+    if "pass_outcome" in events.columns:
+        mask = mask | ((events["type"] == "Pass") & events["pass_outcome"].notna())
+    if "dribble_outcome" in events.columns:
+        mask = mask | (
+            (events["type"] == "Dribble") & (events["dribble_outcome"] == "Incomplete")
+        )
+    return mask
+
+
 def compute_recovery_height(events: pd.DataFrame, team_name: str) -> float:
-    """Compute mean X coordinate of Ball Recovery and Interception for `team_name`."""
+    """Compute mean X coordinate of successful Ball Recovery and Interception for `team_name`."""
     if events.empty:
         return float("nan")
 
@@ -47,6 +59,12 @@ def compute_recovery_height(events: pd.DataFrame, team_name: str) -> float:
         & events["type"].isin(RECOVERY_TYPES)
         & x_coords.notna()
     )
+    if "ball_recovery_recovery_failure" in events.columns:
+        recovery_failed = (
+            events["ball_recovery_recovery_failure"].fillna(False).astype(bool)
+        )
+        mask &= ~((events["type"] == "Ball Recovery") & recovery_failed)
+
     if not mask.any():
         return float("nan")
 
@@ -78,14 +96,14 @@ def compute_field_tilt(events: pd.DataFrame, team_name: str) -> float:
 
 
 def compute_loss_height(events: pd.DataFrame, team_name: str) -> float:
-    """Compute mean X coordinate of turnovers (Dispossessed, Miscontrol) for `team_name`."""
+    """Compute mean X coordinate of turnovers for `team_name`."""
     if events.empty:
         return float("nan")
 
     x_coords = _extract_x(events["location"])
     mask = (
         (events["team"] == team_name)
-        & events["type"].isin(TURNOVER_TYPES)
+        & _turnover_mask(events)
         & x_coords.notna()
     )
     if not mask.any():

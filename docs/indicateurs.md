@@ -1,6 +1,22 @@
 # Spécification de référence des 15 indicateurs MVP — CoachAI
 
-Ce document constitue la **référence absolue et figée** pour le calcul des 15 indicateurs tactiques de CoachAI (Phase 1 du projet). Toutes les formules, seuils et constantes mathématiques s'appuient sur les résultats de l'EDA (`notebooks/eda_01_qualite.ipynb`) et sur les conventions officielles StatsBomb.
+**Version : 1.1**
+
+Ce document constitue la **référence absolue** pour le calcul des 15 indicateurs tactiques de CoachAI (Phase 1 du projet). Toutes les formules, seuils et constantes mathématiques s'appuient sur les résultats de l'EDA (`notebooks/eda_01_qualite.ipynb`) et sur les conventions officielles StatsBomb.
+
+---
+
+## Journal des modifications
+
+### Version 1.1
+* **Pertes de balle (`#2 Contre-pressing`, `#6 Hauteur des pertes`) :** Ajout des passes ratées (`type == 'Pass'` avec `pass_outcome` non nul) et des dribbles ratés (`type == 'Dribble'` avec `dribble_outcome == 'Incomplete'`) en plus de `Dispossessed` et `Miscontrol`. *Pourquoi :* la définition v1.0 ignorait la majorité des pertes réelles dans le jeu (passes interceptées/manquées et dribbles stoppés), ce qui sous-estimait fortement le volume de pertes et biaisait leur hauteur moyenne.
+* **Hauteur de récupération (`#4`) :** Exclusion des `Ball Recovery` marquées comme échouées (`ball_recovery_recovery_failure == True`). *Pourquoi :* une tentative de récupération ratée ne redonne pas la possession du ballon à l'équipe.
+* **Vitesse verticale (`#9`) :** Alignement du code sur la spécification v1.0 : cumul uniquement des gains positifs $\max(0, x_{\text{end}} - x_{\text{start}})$ et division par le temps de possession en **secondes** (au lieu de minutes). *Pourquoi :* les passes en retrait ne doivent pas annuler la progression vers l'avant, et l'unité de référence est la seconde.
+* **Passes progressives (`#11 % progression par demi-espaces`) :** Ajout de la condition de départ à l'extérieur de la surface de réparation adverse (`location[0] < 102.0`). *Pourquoi :* une passe courte déjà amorcée à l'intérieur de la surface ne constitue pas une passe de progression vers la surface.
+* **Tirs sur contre-attaque (`#15`) :** Exclusion explicite des penaltys (`shot_type != 'Penalty'`) au numérateur et au dénominateur, par alignement avec le code et les indicateurs `#12`–`#14`. *Pourquoi :* les penaltys sont des phases arrêtées distinctes et ne doivent pas diluer la part des tirs issus de transitions rapides.
+
+### Version 1.0
+* Spécification initiale des 15 indicateurs tactiques et des constantes terrain StatsBomb.
 
 ---
 
@@ -55,7 +71,7 @@ $$X_{dans\_repere\_de\_A} = 120.0 - X_{evenement\_de\_B}$$
 * **Description :** Part des pertes de balle immédiatement suivies d'une tentative de récupération agressive.
 * **Formule :**
   $$\text{Taux contre-pressing} = \frac{N(\text{Pertes suivies sous 5 s d'une Pressure ou Ball Recovery de la même équipe})}{N(\text{Pertes totales de l'équipe})}$$
-  * Pertes de balle : événements de l'équipe où `type` est dans `{'Dispossessed', 'Miscontrol'}`.
+  * Pertes de balle : événements de l'équipe où `type` est dans `{'Dispossessed', 'Miscontrol'}`, ou `type == 'Pass'` avec `pass_outcome` non nul, ou `type == 'Dribble'` avec `dribble_outcome == 'Incomplete'`.
   * Réaction : événement suivant de la **même équipe** avec `type` dans `{'Pressure', 'Ball Recovery'}` vérifiant $(t_{\text{action}} - t_{\text{perte}}) \le 5.0\text{ s}$ dans la même période de match.
 * **Unité :** pourcentage ($\%$).
 
@@ -74,7 +90,7 @@ $$X_{dans\_repere\_de\_A} = 120.0 - X_{evenement\_de\_B}$$
 * **Description :** Position moyenne sur le terrain où l'équipe reprend possession du cuir.
 * **Formule :**
   $$\text{Hauteur récupération} = \frac{1}{N} \sum_{\text{actions}} \text{location}[0]$$
-  * Actions considérées : événements de l'équipe où `type` est dans `{'Ball Recovery', 'Interception'}` avec `location` non nulle.
+  * Actions considérées : événements de l'équipe où `type` est dans `{'Ball Recovery', 'Interception'}` avec `location` non nulle, en excluant les `Ball Recovery` échouées (`ball_recovery_recovery_failure == True`).
 * **Unité :** coordonnées terrain $X$ ($0$ = propre ligne de but, $120$ = ligne de but adverse).
 
 #### 5. Field tilt (Domination territoriale)
@@ -88,7 +104,7 @@ $$X_{dans\_repere\_de\_A} = 120.0 - X_{evenement\_de\_B}$$
 * **Description :** Hauteur moyenne sur le terrain où l'équipe concède la possession.
 * **Formule :**
   $$\text{Hauteur des pertes} = \frac{1}{N} \sum_{\text{pertes}} \text{location}[0]$$
-  * Pertes de balle : événements de l'équipe où `type` est dans `{'Dispossessed', 'Miscontrol'}` avec `location` non nulle.
+  * Pertes de balle : événements de l'équipe où `type` est dans `{'Dispossessed', 'Miscontrol'}`, ou `type == 'Pass'` avec `pass_outcome` non nul, ou `type == 'Dribble'` avec `dribble_outcome == 'Incomplete'`, avec `location` non nulle.
 * **Unité :** coordonnées terrain $X$ ($0$ = propre ligne de but, $120$ = ligne de but adverse).
 
 ---
@@ -132,7 +148,7 @@ $$X_{dans\_repere\_de\_A} = 120.0 - X_{evenement\_de\_B}$$
 * **Description :** Part des passes progressives qui aboutissent directement dans les demi-espaces adverses.
 * **Formule :**
   $$\% \text{ progression demi-espaces} = \frac{N(\text{Passes progressives réussies arrivant dans } Y \in [18, 30] \cup [50, 62])}{N(\text{Passes progressives réussies totales de l'équipe})}$$
-  * Une passe réussie est dite **progressive** si :
+  * Une passe réussie est dite **progressive** si elle part de l'extérieur de la surface adverse ($\text{location}[0] < 102.0$) **et** vérifie l'une des conditions suivantes :
     - soit $\text{pass\_end\_location}[0] \ge 102.0$ et $18.0 \le \text{pass\_end\_location}[1] \le 62.0$ (entrée dans la surface adverse) ;
     - soit $\text{location}[0] < 60.0$ et $(\text{pass\_end\_location}[0] - \text{location}[0]) \ge 30.0$ ;
     - soit $60.0 \le \text{location}[0] < 96.0$ et $(\text{pass\_end\_location}[0] - \text{location}[0]) \ge 15.0$ ;
@@ -170,6 +186,6 @@ $$X_{dans\_repere\_de\_A} = 120.0 - X_{evenement\_de\_B}$$
 #### 15. % tirs sur contre-attaque
 * **Description :** Dépendance de l'équipe aux transitions rapides pour créer du danger.
 * **Formule :**
-  $$\% \text{ tirs sur contre-attaque} = \frac{N(tirs \text{ équipe avec } play\_pattern == \text{'From Counter'})}{N(tirs \text{ totaux de l'équipe})}$$
-  * Événements de l'équipe où `type == 'Shot'` et `play_pattern == 'From Counter'`.
+  $$\% \text{ tirs sur contre-attaque} = \frac{N(tirs \text{ équipe hors penaltys avec } play\_pattern == \text{'From Counter'})}{N(tirs \text{ totaux de l'équipe hors penaltys})}$$
+  * Événements de l'équipe où `type == 'Shot'`, `shot_type != 'Penalty'` et `play_pattern == 'From Counter'`.
 * **Unité :** pourcentage ($\%$).

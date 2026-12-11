@@ -113,7 +113,9 @@ def compute_half_space_progression_pct(events: pd.DataFrame, team_name: str) -> 
     prog_opp_half = (xs >= 60.0) & (xs < 96.0) & (gain_x >= 15.0)
     prog_final_zone = (xs >= 96.0) & (gain_x >= 10.0)
 
-    is_progressive = in_penalty_area | prog_own_half | prog_opp_half | prog_final_zone
+    is_progressive = (xs < PENALTY_AREA_MIN_X) & (
+        in_penalty_area | prog_own_half | prog_opp_half | prog_final_zone
+    )
     n_progressive = int(is_progressive.sum())
     if n_progressive == 0:
         return float("nan")
