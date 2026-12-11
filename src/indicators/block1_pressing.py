@@ -40,7 +40,9 @@ def _extract_x(series: pd.Series) -> pd.Series:
     return series.map(_get_x)
 
 
-def compute_ppda(events: pd.DataFrame, team_name: str) -> float:
+def compute_ppda(
+    events: pd.DataFrame, team_name: str, include_pressures: bool = False
+) -> float:
     """Compute PPDA (Passes Allowed Per Defensive Action) for `team_name`.
 
     Classical definition (without Pressure in the numerator):
@@ -48,6 +50,9 @@ def compute_ppda(events: pd.DataFrame, team_name: str) -> float:
       excluding Goal Kicks.
     - Denominator: team defensive actions (Duel, Interception, Foul Committed)
       in the same zone (X_team >= 48), strictly excluding Pressure.
+
+    With `include_pressures=True` (diagnostic variant, NOT the official indicator),
+    `Pressure` events are added to the denominator.
     """
     if events.empty:
         return float("nan")
@@ -63,9 +68,10 @@ def compute_ppda(events: pd.DataFrame, team_name: str) -> float:
     if "pass_type" in events.columns:
         opp_passes_mask &= events["pass_type"].fillna("") != "Goal Kick"
 
+    defensive_types = DEFENSIVE_ACTION_TYPES + (("Pressure",) if include_pressures else ())
     def_actions_mask = (
         (events["team"] == team_name)
-        & events["type"].isin(DEFENSIVE_ACTION_TYPES)
+        & events["type"].isin(defensive_types)
         & x_coords.notna()
         & (x_coords >= PPDA_HIGH_ZONE_MIN_X)
     )

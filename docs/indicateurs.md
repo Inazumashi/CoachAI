@@ -1,12 +1,17 @@
 # Spécification de référence des 15 indicateurs MVP — CoachAI
 
-**Version : 1.1**
+**Version : 1.2**
 
 Ce document constitue la **référence absolue** pour le calcul des 15 indicateurs tactiques de CoachAI (Phase 1 du projet). Toutes les formules, seuils et constantes mathématiques s'appuient sur les résultats de l'EDA (`notebooks/eda_01_qualite.ipynb`) et sur les conventions officielles StatsBomb.
 
 ---
 
 ## Journal des modifications
+
+### Version 1.2
+* **Hauteur de récupération (`#4`) :** exclusion des `Interception` perdues (`interception_outcome` commençant par « Lost »), en plus des `Ball Recovery` échouées. *Pourquoi :* une interception perdue ne redonne pas le ballon.
+* **Passes progressives (`#11`) :** la condition « départ hors surface » ne s'applique plus qu'à la règle « entrée dans la surface ». Les règles de distance (30 / 15 / 10) restent valables pour un départ depuis la surface. *Pourquoi :* la v1.1 supprimait à tort les passes de plus de 10 unités parties de la surface.
+* **PPDA (`#1`) :** ajout d'une variante de diagnostic `include_pressures=True` (hors indicateur officiel).
 
 ### Version 1.1
 * **Pertes de balle (`#2 Contre-pressing`, `#6 Hauteur des pertes`) :** Ajout des passes ratées (`type == 'Pass'` avec `pass_outcome` non nul) et des dribbles ratés (`type == 'Dribble'` avec `dribble_outcome == 'Incomplete'`) en plus de `Dispossessed` et `Miscontrol`. *Pourquoi :* la définition v1.0 ignorait la majorité des pertes réelles dans le jeu (passes interceptées/manquées et dribbles stoppés), ce qui sous-estimait fortement le volume de pertes et biaisait leur hauteur moyenne.

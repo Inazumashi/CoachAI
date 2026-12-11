@@ -49,7 +49,11 @@ def _turnover_mask(events: pd.DataFrame) -> pd.Series:
 
 
 def compute_recovery_height(events: pd.DataFrame, team_name: str) -> float:
-    """Compute mean X coordinate of successful Ball Recovery and Interception for `team_name`."""
+    """Compute mean X of successful Ball Recoveries and Interceptions for `team_name`.
+
+    Failed recoveries (`ball_recovery_recovery_failure`) and lost interceptions
+    (`interception_outcome` starting with "Lost") are excluded.
+    """
     if events.empty:
         return float("nan")
 
@@ -64,6 +68,11 @@ def compute_recovery_height(events: pd.DataFrame, team_name: str) -> float:
             events["ball_recovery_recovery_failure"].fillna(False).astype(bool)
         )
         mask &= ~((events["type"] == "Ball Recovery") & recovery_failed)
+    if "interception_outcome" in events.columns:
+        interception_outcome = events["interception_outcome"].astype("string").fillna("")
+        mask &= ~(
+            (events["type"] == "Interception") & interception_outcome.str.startswith("Lost")
+        )
 
     if not mask.any():
         return float("nan")
