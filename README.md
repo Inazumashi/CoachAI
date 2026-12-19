@@ -57,7 +57,10 @@ python -m src.ingestion.download_all_leagues
 # 4. Calculer les indicateurs tactiques sur les 380 matchs de Liga
 python -m src.indicators.compute_all
 
-# 4b. (optionnel) Audit du PPDA : classique vs avec pressions, classement par équipe
+# 4b. Calculer les indicateurs tactiques sur les 4 ligues (1 517 matchs, 3 034 lignes)
+python -m src.indicators.compute_all_leagues
+
+# 4c. (optionnel) Audit du PPDA : classique vs avec pressions, classement par équipe
 python -m src.indicators.audit_ppda
 
 # 5. Lancer les tests unitaires
