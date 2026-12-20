@@ -1,0 +1,312 @@
+{
+  "version": "1.0",
+  "meta": {
+    "est_fixture": true,
+    "match_id": 267533,
+    "date_match": "2016-04-02",
+    "entrainement_jusqua": "2016-03-07",
+    "donnees_utilisees_jusqua": "2016-03-20",
+    "equipe_utilisatrice": "Barcelona",
+    "adversaire": "Real Madrid",
+    "competition": "La Liga",
+    "saison": "2015/2016",
+    "nb_matchs_historique": 30,
+    "source_xg": "statsbomb_ref"
+  },
+  "profil": [
+    {
+      "id": "ppda",
+      "bloc": "pressing",
+      "libelle": "PPDA (passes adverses par action défensive)",
+      "valeur": 10.823417,
+      "unite": "ratio",
+      "decimales_affichage": 1,
+      "sens_de_lecture": "Plus la valeur est basse, plus l'équipe presse haut et fort.",
+      "moyenne_ligue": 11.9042,
+      "ecart_type_ligue": 2.1318,
+      "rang_ligue": 6,
+      "valeur_equipe_utilisatrice": 7.9164
+    },
+    {
+      "id": "counterpress_pct",
+      "bloc": "pressing",
+      "libelle": "Contre-pressing sous 5 secondes",
+      "valeur": 55.3127,
+      "unite": "%",
+      "decimales_affichage": 0,
+      "sens_de_lecture": "Part des pertes de balle suivies d'une réaction immédiate de l'équipe.",
+      "moyenne_ligue": 54.1096,
+      "ecart_type_ligue": 3.5211,
+      "rang_ligue": 8,
+      "valeur_equipe_utilisatrice": 62.7418
+    },
+    {
+      "id": "pressures_per_min",
+      "bloc": "pressing",
+      "libelle": "Pressions par minute sans ballon",
+      "valeur": 4.923106,
+      "unite": "pressions/min",
+      "decimales_affichage": 1,
+      "sens_de_lecture": "Intensité globale de l'effort défensif sans ballon.",
+      "moyenne_ligue": 4.6021,
+      "ecart_type_ligue": 0.6107,
+      "rang_ligue": 7,
+      "valeur_equipe_utilisatrice": 5.4033
+    },
+    {
+      "id": "recovery_height",
+      "bloc": "territoire",
+      "libelle": "Hauteur de récupération",
+      "valeur": 47.8142,
+      "unite": "unités X (0-120)",
+      "decimales_affichage": 1,
+      "sens_de_lecture": "Plus la valeur est élevée, plus l'équipe récupère le ballon près du but adverse.",
+      "moyenne_ligue": 46.2187,
+      "ecart_type_ligue": 2.8044,
+      "rang_ligue": 5,
+      "valeur_equipe_utilisatrice": 52.1269
+    },
+    {
+      "id": "field_tilt_pct",
+      "bloc": "territoire",
+      "libelle": "Field tilt",
+      "valeur": 61.2231,
+      "unite": "%",
+      "decimales_affichage": 0,
+      "sens_de_lecture": "Part des passes du dernier tiers jouées par l'équipe : domination du territoire.",
+      "moyenne_ligue": 50.0,
+      "ecart_type_ligue": 8.2467,
+      "rang_ligue": 3,
+      "valeur_equipe_utilisatrice": 68.0412
+    },
+    {
+      "id": "loss_height",
+      "bloc": "territoire",
+      "libelle": "Hauteur des pertes de balle",
+      "valeur": 52.6035,
+      "unite": "unités X (0-120)",
+      "decimales_affichage": 1,
+      "sens_de_lecture": "Perdre haut est plus sûr que perdre bas : le ballon est loin du but de l'équipe.",
+      "moyenne_ligue": 50.1128,
+      "ecart_type_ligue": 2.9013,
+      "rang_ligue": 6,
+      "valeur_equipe_utilisatrice": 58.3076
+    },
+    {
+      "id": "long_passes_pct",
+      "bloc": "construction",
+      "libelle": "Part de passes longues",
+      "valeur": 15.2384,
+      "unite": "%",
+      "decimales_affichage": 0,
+      "sens_de_lecture": "Jeu direct (valeur élevée) ou jeu court (valeur basse).",
+      "moyenne_ligue": 17.0419,
+      "ecart_type_ligue": 3.0227,
+      "rang_ligue": 15,
+      "valeur_equipe_utilisatrice": 12.8805
+    },
+    {
+      "id": "short_gk_passes_pct",
+      "bloc": "construction",
+      "libelle": "Part de sorties courtes du gardien",
+      "valeur": 41.0172,
+      "unite": "%",
+      "decimales_affichage": 0,
+      "sens_de_lecture": "Sortie de balle propre depuis l'arrière (valeur élevée) ou dégagement long.",
+      "moyenne_ligue": 38.2204,
+      "ecart_type_ligue": 12.0366,
+      "rang_ligue": 8,
+      "valeur_equipe_utilisatrice": 55.4917
+    },
+    {
+      "id": "vertical_speed",
+      "bloc": "construction",
+      "libelle": "Vitesse verticale",
+      "valeur": 1.921845,
+      "unite": "unités X par seconde de possession",
+      "decimales_affichage": 1,
+      "sens_de_lecture": "Rapidité de la progression : attaque directe (valeur élevée) ou possession patiente.",
+      "moyenne_ligue": 1.8112,
+      "ecart_type_ligue": 0.2509,
+      "rang_ligue": 7,
+      "valeur_equipe_utilisatrice": 1.7036
+    },
+    {
+      "id": "half_space_receptions_pct",
+      "bloc": "zones",
+      "libelle": "Réceptions dans les demi-espaces",
+      "valeur": 29.5088,
+      "unite": "%",
+      "decimales_affichage": 0,
+      "sens_de_lecture": "Une équipe qui cherche à jouer entre les lignes (valeur élevée).",
+      "moyenne_ligue": 28.8143,
+      "ecart_type_ligue": 2.0371,
+      "rang_ligue": 9,
+      "valeur_equipe_utilisatrice": 31.2275
+    },
+    {
+      "id": "half_space_progression_pct",
+      "bloc": "zones",
+      "libelle": "Progression par les demi-espaces",
+      "valeur": 34.1427,
+      "unite": "%",
+      "decimales_affichage": 0,
+      "sens_de_lecture": "Part des passes progressives qui arrivent dans un demi-espace.",
+      "moyenne_ligue": 33.0319,
+      "ecart_type_ligue": 3.0148,
+      "rang_ligue": 8,
+      "valeur_equipe_utilisatrice": 35.6094
+    },
+    {
+      "id": "xg_sb_generated",
+      "bloc": "finition",
+      "libelle": "xG généré par match (hors penaltys)",
+      "valeur": 1.921736,
+      "unite": "xG",
+      "decimales_affichage": 2,
+      "sens_de_lecture": "Quantité et qualité des occasions créées (xG StatsBomb provisoire).",
+      "moyenne_ligue": 1.3504,
+      "ecart_type_ligue": 0.4021,
+      "rang_ligue": 2,
+      "valeur_equipe_utilisatrice": 2.0831
+    },
+    {
+      "id": "xg_sb_per_shot",
+      "bloc": "finition",
+      "libelle": "xG par tir (hors penaltys)",
+      "valeur": 0.102084,
+      "unite": "xG/tir",
+      "decimales_affichage": 2,
+      "sens_de_lecture": "Tire-t-on de loin et sans danger (valeur basse) ou seulement dans de bonnes situations ?",
+      "moyenne_ligue": 0.1048,
+      "ecart_type_ligue": 0.0121,
+      "rang_ligue": 11,
+      "valeur_equipe_utilisatrice": 0.1107
+    },
+    {
+      "id": "xg_sb_conceded",
+      "bloc": "transition",
+      "libelle": "xG concédé par match (hors penaltys)",
+      "valeur": 0.941236,
+      "unite": "xG",
+      "decimales_affichage": 2,
+      "sens_de_lecture": "Qualité des occasions laissées à l'adversaire (xG StatsBomb provisoire).",
+      "moyenne_ligue": 1.3498,
+      "ecart_type_ligue": 0.3012,
+      "rang_ligue": 17,
+      "valeur_equipe_utilisatrice": 0.8014
+    },
+    {
+      "id": "counter_attack_shots_pct",
+      "bloc": "transition",
+      "libelle": "Part de tirs sur contre-attaque",
+      "valeur": 17.3081,
+      "unite": "%",
+      "decimales_affichage": 0,
+      "sens_de_lecture": "L'équipe vit-elle de la contre-attaque ? (valeur élevée = oui).",
+      "moyenne_ligue": 11.0243,
+      "ecart_type_ligue": 5.0877,
+      "rang_ligue": 3,
+      "valeur_equipe_utilisatrice": 6.2159
+    }
+  ],
+  "famille_style": {
+    "id": 2,
+    "nom": "FIXTURE - Pressing haut et territoire",
+    "distance": 1.3742
+  },
+  "prevision": [
+    {
+      "cible": "ppda",
+      "valeur_attendue": 9.8123,
+      "intervalle_bas": 8.2417,
+      "intervalle_haut": 11.4056,
+      "niveau": 0.8,
+      "reference_saison": 10.9031,
+      "methode": "ridge_equipe_adversaire_lieu",
+      "decimales_affichage": 1
+    },
+    {
+      "cible": "recovery_height",
+      "valeur_attendue": 48.9014,
+      "intervalle_bas": 46.1022,
+      "intervalle_haut": 51.7389,
+      "niveau": 0.8,
+      "reference_saison": 47.6045,
+      "methode": "ridge_equipe_adversaire_lieu",
+      "decimales_affichage": 1
+    },
+    {
+      "cible": "field_tilt_pct",
+      "valeur_attendue": 45.6218,
+      "intervalle_bas": 36.9124,
+      "intervalle_haut": 54.1873,
+      "niveau": 0.8,
+      "reference_saison": 60.8841,
+      "methode": "ridge_equipe_adversaire_lieu",
+      "decimales_affichage": 0
+    },
+    {
+      "cible": "xg_sb_generated",
+      "valeur_attendue": 1.4137,
+      "intervalle_bas": 0.7902,
+      "intervalle_haut": 2.0368,
+      "niveau": 0.8,
+      "reference_saison": 1.9054,
+      "methode": "ridge_equipe_adversaire_lieu",
+      "decimales_affichage": 2
+    },
+    {
+      "cible": "xg_sb_conceded",
+      "valeur_attendue": 1.2208,
+      "intervalle_bas": 0.6417,
+      "intervalle_haut": 1.8015,
+      "niveau": 0.8,
+      "reference_saison": 0.9437,
+      "methode": "ridge_equipe_adversaire_lieu",
+      "decimales_affichage": 2
+    },
+    {
+      "cible": "counterpress_pct",
+      "valeur_attendue": 56.4402,
+      "intervalle_bas": 50.1136,
+      "intervalle_haut": 62.7019,
+      "niveau": 0.8,
+      "reference_saison": 55.1918,
+      "methode": "moyenne_saison",
+      "decimales_affichage": 0
+    }
+  ],
+  "changement_de_style": {
+    "alerte": true,
+    "seuil": 2.0,
+    "indicateurs": [
+      { "id": "recovery_height", "z": 2.4137, "fenetre_matchs": 5 },
+      { "id": "ppda", "z": -2.1022, "fenetre_matchs": 5 },
+      { "id": "counterpress_pct", "z": 2.2086, "fenetre_matchs": 5 }
+    ]
+  },
+  "dependances": [
+    {
+      "joueur": "Toni Kroos",
+      "part_progression": 18.4217,
+      "cas": "neutralisation_probable",
+      "condition": "pressing adverse élevé",
+      "ecart": -2.3118
+    },
+    {
+      "joueur": "Luka Modrić",
+      "part_progression": 14.0873,
+      "cas": "dependance_elevee",
+      "condition": "pressing adverse faible",
+      "ecart": 0.4129
+    }
+  ],
+  "limites": [
+    "FIXTURE : exemple de format avec des valeurs fictives, à ne jamais présenter comme un résultat réel.",
+    "Les indicateurs décrivent ce que l'équipe fait, jamais la consigne donnée par l'entraîneur.",
+    "Sans positions des joueurs hors ballon, aucun marquage individuel ni aucune distance entre les lignes ne peut être affirmé.",
+    "Le xG utilisé est celui de StatsBomb, provisoire en attendant le modèle maison."
+  ],
+  "nombres_non_statistiques_autorises": ["5", "120", "80"]
+}
