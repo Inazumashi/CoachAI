@@ -79,6 +79,29 @@ def compute_half_space_receptions_pct(events: pd.DataFrame, team_name: str) -> f
     return float(100.0 * n_half_space / len(valid_y))
 
 
+def progressive_pass_mask(
+    x_start: pd.Series, x_end: pd.Series, y_end: pd.Series
+) -> pd.Series:
+    """Return a boolean mask of progressive passes (definition of `docs/indicateurs.md` v1.2).
+
+    The caller must pass only *completed* passes with non-null coordinates. A pass is progressive
+    if it enters the opposing penalty area from outside (`x_start < 102`), or if its forward gain
+    is >= 30 (start x < 60), >= 15 (60 <= start x < 96) or >= 10 (start x >= 96).
+    """
+    gain_x = x_end - x_start
+    in_penalty_area = (
+        (x_end >= PENALTY_AREA_MIN_X)
+        & (y_end >= PENALTY_AREA_MIN_Y)
+        & (y_end <= PENALTY_AREA_MAX_Y)
+    )
+    prog_own_half = (x_start < 60.0) & (gain_x >= 30.0)
+    prog_opp_half = (x_start >= 60.0) & (x_start < 96.0) & (gain_x >= 15.0)
+    prog_final_zone = (x_start >= 96.0) & (gain_x >= 10.0)
+    # Box rule: only passes that ENTER the box from outside; the distance rules stay untouched.
+    enters_penalty_area = in_penalty_area & (x_start < PENALTY_AREA_MIN_X)
+    return enters_penalty_area | prog_own_half | prog_opp_half | prog_final_zone
+
+
 def compute_half_space_progression_pct(events: pd.DataFrame, team_name: str) -> float:
     """Compute percentage of progressive passes ending inside the half-spaces."""
     if events.empty:
@@ -102,20 +125,7 @@ def compute_half_space_progression_pct(events: pd.DataFrame, team_name: str) -> 
     xs = x_start.loc[valid]
     xe = x_end.loc[valid]
     ye = y_end.loc[valid]
-    gain_x = xe - xs
-
-    in_penalty_area = (
-        (xe >= PENALTY_AREA_MIN_X)
-        & (ye >= PENALTY_AREA_MIN_Y)
-        & (ye <= PENALTY_AREA_MAX_Y)
-    )
-    prog_own_half = (xs < 60.0) & (gain_x >= 30.0)
-    prog_opp_half = (xs >= 60.0) & (xs < 96.0) & (gain_x >= 15.0)
-    prog_final_zone = (xs >= 96.0) & (gain_x >= 10.0)
-
-    # Box rule: only passes that ENTER the box from outside; the distance rules stay untouched.
-    enters_penalty_area = in_penalty_area & (xs < PENALTY_AREA_MIN_X)
-    is_progressive = enters_penalty_area | prog_own_half | prog_opp_half | prog_final_zone
+    is_progressive = progressive_pass_mask(xs, xe, ye)
     n_progressive = int(is_progressive.sum())
     if n_progressive == 0:
         return float("nan")
