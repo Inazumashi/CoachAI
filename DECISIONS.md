@@ -13,7 +13,7 @@
 | Ligue 1 | 2015/2016 | 7 | 27 |
 
 ## Indicateurs
-- **PPDA** : définition classique, **sans** les événements « pression ». Formule figée dans `docs/indicateurs.md` (v1.1).
+- **PPDA** : définition classique, **sans** les événements « pression ». Formule figée dans `docs/indicateurs.md` (v1.2, définition inchangée depuis la v1.1).
 - **Seuil de passe longue** : `LONG_PASS_MIN_LENGTH = 35.0` unités StatsBomb (~32 mètres, Q84 global), retenu par **convention** (contrairement au seuil gardien `40.0` issu d'un creux bimodal observé).
 - **PPDA : variante de diagnostic** : `compute_ppda(..., include_pressures=True)` n'est **pas** l'indicateur officiel ; elle sert seulement à comparer les classements (`python -m src.indicators.audit_ppda`).
 - **xG StatsBomb temporaire** : les indicateurs de création/finition et de transition (#12, #13, #14) utilisent temporairement la colonne native `shot_statsbomb_xg` (hors penaltys) en attendant l'entraînement et l'intégration de notre modèle xG interne sur les 4 championnats (`all_matches.parquet`).
@@ -28,3 +28,48 @@
 - **Vérifié le 6 décembre 2026** sur le Clásico J31 (`match_id=267533`) : les `x` moyens des joueurs (Messi, Busquets, Modrić, Kroos) et du gardien sont stables entre les deux mi-temps.
 - **Conséquence pour les indicateurs croisés** (PPDA, field tilt, etc.) : quand on utilise les événements de l'adversaire dans notre repère, il faut **inverser** les `x` : `x_nous = 120 - x_adversaire`.
 - **Conséquence pour les indicateurs d'une seule équipe** : aucun ajustement, on utilise `x` tel quel.
+
+## Normalisation des noms et colonnes optionnelles
+- **Noms d'équipes** : normalisation **en mémoire** via `src/common/team_names.py::normalize_team_names` (`Marseille` → `Olympique de Marseille`, `Caen` → `Stade Malherbe Caen`), appliquée à chaque fichier d'événements avant tout regroupement par équipe : 20 équipes par ligue, 80 au total. Les fichiers de `data/raw/` ne sont **jamais modifiés**.
+- **Colonnes optionnelles** : l'audit 1.1 a trouvé 41 colonnes StatsBomb qui diffèrent d'un match ou d'une ligue à l'autre. Tout code qui lit les événements teste la présence des colonnes (`if col in df.columns`) avant de les utiliser (cartons, `ball_receipt_outcome`, `shot_type`, `dribble_outcome`, etc.).
+
+## Tables de tirs (étape 1.3)
+- **Trois fichiers** : `shots.parquet` (37 488 tirs hors penaltys, 31 colonnes, **uniquement des variables connues avant le tir**), `shots_reference.parquet` (même `shot_id`, colonnes pendant / après le tir) et `penalties.parquet` (400 penaltys, traités à part).
+- **Colonnes exclues du modèle de xG** (présentes seulement dans `shots_reference.parquet`, jamais en entrée) : `shot_outcome`, `shot_end_location`, `ref_statsbomb_xg` (= `shot_statsbomb_xg` de StatsBomb), `shot_deflected`, `shot_saved_off_target`, `shot_saved_to_post`, `shot_redirect`, `shot_aerial_won`, `shot_one_on_one`, `shot_open_goal`, `shot_freeze_frame`. Un test (`tests/test_shots_table.py`) vérifie l'absence des colonnes interdites dans `shots.parquet`.
+- **Bornage géométrique** : `distance_to_goal` et `shot_angle` sont calculés avec les coordonnées bornées à [0, 120] × [0, 80] ; les colonnes `x` et `y` restent brutes. Cas connu : un tir hors des bornes dans le match 3754162 (`x` jusqu'à 120,2 sur l'ensemble de la table).
+- **Répartition** : 28 008 tirs train, 9 451 test, 29 demo.
+
+## Sensibilité des seuils (étape 1.5, `notebooks/06_sensibilite_seuils.ipynb`)
+- **Définitions testées** = celles de la production (recalcul identique ligne à ligne : 0 écart sur 2 268 lignes train) : `long_passes_pct` = part des passes de l'équipe de longueur **> seuil** ; `short_gk_passes_pct` = part de **toutes les passes du gardien** (pas seulement les `Goal Kick`) de longueur **< seuil**.
+- **Résultats** : seuils 30 / 35 / 40 (passes longues) et 35 / 40 / 45 (gardien). Spearman sur les moyennes par équipe : 0,975 à 0,990 (passes longues), 0,985 à 0,995 (gardien) ; minimum par ligue 0,952 et 0,982. Déplacer le seuil de 5 unités décale le pourcentage de 4 à 6 points (passes longues) et de 3,6 à 3,8 points (gardien), pour toutes les équipes dans le même sens : le **niveau** change, le **classement** non. Toute valeur affichée doit citer son seuil.
+- **Histogrammes** : aucune cassure naturelle à 35 pour l'ensemble des passes (35 est une convention) ; passes de gardien bimodales (modes vers 20 et 60) avec un creux large et plat de 35 à 45 qui contient 40.
+- **Décision** : seuils **35** et **40** conservés (validés le 20 décembre 2026). Limite : test fait sur les matchs d'entraînement des 4 ligues 2015/16 seulement.
+
+## `player_match_stats` (étape 1.6, `src/ingestion/build_player_match_stats.py`)
+- **Contenu** : une ligne par joueur et par match (42 096 lignes, 1 517 matchs, tous les splits ; colonne `split`), 22 colonnes ; `ref_statsbomb_xg_sum` est une colonne de **référence**.
+- **Titulaires** : événements `Starting XI` uniquement (pas `Tactical Shift`). Identifiants convertis en entiers. Un remplaçant entre à l'événement `Substitution` (`substitution_replacement_id`) ; le joueur sorti est `player_id` de l'événement.
+- **Réceptions** : seulement les réceptions réussies (`ball_receipt_outcome` différent de `Incomplete` ; NaN = réussie).
+- **`quick_losses`** : perte de balle du même joueur dans la **même période**, avec `0 <= t_perte - t_réception < 5` secondes (`t = minute * 60 + second`), la réception étant la dernière réception réussie du joueur.
+- **Cartons** : `Second Yellow` et `Red Card` dans `foul_committed_card` et `bad_behaviour_card` (colonnes gérées si présentes). Une expulsion ne compte que si le joueur est réellement en jeu (entré, `t_carton >= entrée`, pas encore remplacé) ; `sortie = min(remplacement, expulsion, fin de match)`. Sur 413 expulsions, 408 sont prises en compte ; 5 sont ignorées (4 cartons à un joueur resté sur le banc, 1 carton après un remplacement).
+- **Durée** : jamais la dernière ligne du fichier (l'ordre des lignes n'est pas chronologique). Horloge continue : `duree_p1 = max(2700, dernière seconde de la période 1)` et la période 2 est décalée de `duree_p1 - 2700`. La fin du match est la plus grande seconde de la période 2.
+- **Contrôles** : 20 équipes par ligue (80 au total) ; 11 à 14 joueurs par équipe et par match (aucune exception) ; invariant `somme(minutes_played) = 11 × durée − somme(durée − t_expulsion)` vérifié sur les 3 034 équipes-matchs (écart nul, tolérance 1e-6 minute) ; tirs et xG de référence identiques à `shots.parquet` / `shots_reference.parquet` (37 488 tirs, écart xG < 1e-6) ; `% progression par demi-espaces` recalculé depuis les joueurs identique à l'indicateur #11.
+- **Limites documentées** (en-tête du script) : sorties temporaires `Player Off` / `Player On` ignorées (1 505 / 1 489 événements, 16 `Player Off` sans retour, médiane 40 s, maximum 712 s) ; résolution d'une seconde ; un carton dans la même seconde qu'un remplacement est traité comme un remplacement ; pas de prolongations dans les données.
+- **À confirmer en groupe** : lecture de `quick_losses` (« perte rapide après réception réussie »), qui sert à la formulation « neutralisation probable » de la bible (chapitre 8.5).
+
+## Contrat JSON (étape 1.8, `src/common/schema.py`, `docs/contrat_json.md`)
+- Version 1.0, modèles pydantic v2 (`extra="forbid"`, NaN et infinis refusés), fixture `tests/fixtures/rapport_exemple.json` (match de démo, marqué FIXTURE) et tests `tests/test_schema.py`.
+- `rang_ligue` accepte `null` quand `valeur` est `null`. Les « nombres décrits dans meta » acceptés dans le texte de l'agent sont les comptes et seuils du rapport lui-même (interprétation validée). Décimales d'affichage par défaut : `z` et `ecart` 1, `distance` 2, `part_progression` 0.
+
+## Données externes et xG
+- **Source unique** : StatsBomb Open Data (aucune autre donnée externe). Toute publication cite StatsBomb.
+- `xg_sb_*` (indicateurs #12 à #14) et `ref_statsbomb_xg` sont des valeurs **StatsBomb provisoires, réservées à la comparaison** ; elles seront relues avec le xG maison (Partie 2). `xg_sb_generated` et `xg_sb_conceded` sont des images miroir l'une de l'autre dans la table d'indicateurs.
+
+## Cibles de prévision (étape 1.7, `notebooks/07_choix_cibles.ipynb`) — **À confirmer en groupe avant le 27 décembre**
+- **Aucune liste n'est figée.** Le notebook propose trois listes de 6 à 8 cibles (A « signal d'abord », B « liste de la bible », C « adversaire et lieu ») avec leur justification et leurs limites.
+- **Décisions déjà prises** : `counter_attack_shots_pct` est **écarté des cibles** (le hasard d'échantillonnage explique environ 89 % de sa variation d'un match à l'autre ; sa place est dans le profil). `pressures_per_min` **n'est pas figé comme cible** tant que les 5 matchs aux valeurs les plus basses n'ont pas été audités avec R2 (60 à 82 pressions contre un 5e centile de 91 à 92 ; somme des minutes de possession supérieure à la durée de jeu de 2 à 14 minutes).
+- **Constats utilisés** : signal net sur `long_passes_pct`, `short_gk_passes_pct`, `half_space_receptions_pct`, `field_tilt_pct` ; le PPDA dépend surtout de l'adversaire (28 % de variance contre 6,5 % pour l'équipe) ; effet domicile d'environ 0,6 écart-type sur `field_tilt_pct`, `loss_height`, `recovery_height`.
+- **Référence à battre** (bible, 8.2) : la moyenne de l'équipe sur la saison jusque-là ; en pratique une moyenne glissante sur 5 matchs fait en général moins bien.
+
+## Gel du socle de données (étape 1.9)
+- Tables attendues dans `data/processed/` : 1 517 matchs (`all_matches`, `match_splits`), 37 488 tirs, 400 penaltys, 3 034 lignes d'indicateurs (4 ligues), 42 096 lignes `player_match_stats`. Dictionnaire : `docs/dictionnaire_donnees.md` (généré, `python -m src.common.make_dictionary`).
+- **Tag `v0.1-data`** : à poser sur le commit de l'étape 1.9. **À confirmer en groupe** : le tag est-il publié sur GitHub ou gardé local ? (la consigne initiale était local seulement).
