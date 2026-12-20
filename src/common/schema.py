@@ -302,15 +302,19 @@ def nombres_dynamiques_autorises(rapport: Rapport) -> set[str]:
     """Nombres du rapport lui-même acceptés dans un texte (comptes et seuils décrits).
 
     Retourne leur écriture française : nombre de matchs d'historique, nombre d'indicateurs,
-    nombre de prévisions, seuil d'alerte et tailles de fenêtres.
+    nombre de prévisions, seuil d'alerte (forme entière uniquement si le seuil est entier),
+    niveaux d'intervalle en pourcentage et tailles de fenêtres.
     """
+    seuil = rapport.changement_de_style.seuil
     nombres = {
         formater_nombre(rapport.meta.nb_matchs_historique, 0),
         formater_nombre(len(rapport.profil), 0),
         formater_nombre(len(rapport.prevision), 0),
-        formater_nombre(rapport.changement_de_style.seuil, 1),
-        formater_nombre(rapport.changement_de_style.seuil, 0),
+        formater_nombre(seuil, 1),
     }
+    if float(seuil).is_integer():
+        nombres.add(formater_nombre(seuil, 0))
+    nombres |= {formater_nombre(p.niveau * 100, 0) for p in rapport.prevision}
     nombres |= {formater_nombre(c.fenetre_matchs, 0) for c in rapport.changement_de_style.indicateurs}
     return nombres
 

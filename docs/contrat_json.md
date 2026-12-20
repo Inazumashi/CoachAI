@@ -109,6 +109,15 @@ L'affichage arrondit au moment de l'écriture du texte, selon le `decimales_affi
 
 Le validateur **refuse** un `decimales_affichage` qui ne respecte pas ce tableau (dans `profil` comme dans `prevision`).
 
+Décimales d'affichage par défaut pour les champs dérivés hors `profil` / `prevision` :
+
+| Champ | Décimales | Unité |
+| :--- | :---: | :--- |
+| `changement_de_style.indicateurs[].z` | 1 | écarts-types |
+| `dependances[].ecart` | 1 | écarts-types |
+| `famille_style.distance` | 2 | distance au centroïde |
+| `dependances[].part_progression` | 0 | % |
+
 ### 2.3 Contrôle futur de l'agent : règle par motif
 
 L'agent (P6) rédige un résumé ; un contrôle automatique extrait les nombres du texte et vérifie que **100 %** existent dans le JSON. Pour éviter les fausses alertes, certains nombres sont acceptés **par motif** (ils ne sont pas à lister). Les motifs sont dans `MOTIFS_NOMBRES_AUTORISES` ; `retirer_nombres_par_motif(texte)` les retire avant le contrôle :
@@ -120,11 +129,11 @@ L'agent (P6) rédige un résumé ; un contrôle automatique extrait les nombres 
 | « J + nombre » | `J31`, `J 28`, `J + 1` |
 | Mi-temps | `1re mi-temps`, `2e mi-temps`, `seconde mi-temps` |
 
-Sont aussi acceptés les **nombres décrits dans le rapport lui-même** : `nb_matchs_historique`, le nombre d'indicateurs du `profil`, le nombre de `prevision`, `changement_de_style.seuil` et chaque `fenetre_matchs` (fonction `nombres_dynamiques_autorises(rapport)`).
+Sont aussi acceptés les **nombres décrits dans le rapport lui-même** : `nb_matchs_historique`, le nombre d'indicateurs du `profil`, le nombre de `prevision`, `changement_de_style.seuil` (avec la forme entière uniquement si le seuil est entier), chaque niveau d'intervalle exprimé en pourcentage (`niveau * 100`) et chaque `fenetre_matchs` (fonction `nombres_dynamiques_autorises(rapport)`).
 
 `nombres_non_statistiques_autorises` ne garde donc que les **cas restants** : constantes de méthode qui peuvent apparaître dans une phrase et ne sont pas dans le JSON (par exemple la fenêtre de contre-pressing de `5` secondes, ou les dimensions `120` et `80` du terrain).
 
-> Interprétation retenue pour « les nombres d'indicateurs ou de seuils décrits dans meta » : les comptes et seuils présents dans le rapport (liste ci-dessus). `meta` ne porte que `nb_matchs_historique` ; `seuil` et `fenetre_matchs` sont dans `changement_de_style`. À confirmer en groupe si un autre sens était visé.
+> Interprétation validée pour « les nombres d'indicateurs ou de seuils décrits dans meta » : les comptes et seuils présents dans le rapport (liste ci-dessus). `meta` ne porte que `nb_matchs_historique` ; `seuil` et `fenetre_matchs` sont dans `changement_de_style`.
 
 ### 2.4 Validations croisées
 

@@ -159,3 +159,55 @@ def test_nombres_dynamiques_du_rapport(brut: dict) -> None:
     rapport = Rapport.model_validate(brut)
     nombres = nombres_dynamiques_autorises(rapport)
     assert {"30", "15", "6", "2", "2,0", "5"} <= nombres
+
+
+def test_valeur_attendue_hors_intervalle_refusee(brut: dict) -> None:
+    prev = brut["prevision"][0]
+    assert prev["intervalle_bas"] <= prev["intervalle_haut"]
+    prev["valeur_attendue"] = prev["intervalle_haut"] + 1
+    with pytest.raises(ValidationError, match="intervalle_bas"):
+        Rapport.model_validate(brut)
+
+
+def test_equipe_utilisatrice_egale_adversaire_refusee(brut: dict) -> None:
+    brut["meta"]["adversaire"] = brut["meta"]["equipe_utilisatrice"]
+    with pytest.raises(ValidationError, match="différentes"):
+        Rapport.model_validate(brut)
+
+
+def test_statsbomb_ref_refuse_xg_maison(brut: dict) -> None:
+    assert brut["meta"]["source_xg"] == "statsbomb_ref"
+    for p in brut["profil"]:
+        if p["id"] == "xg_sb_generated":
+            p["id"] = "xg_generated"
+    with pytest.raises(ValidationError, match="statsbomb_ref"):
+        Rapport.model_validate(brut)
+
+
+def test_modele_maison_valide(brut: dict) -> None:
+    correspondance = {
+        "xg_sb_generated": "xg_generated",
+        "xg_sb_per_shot": "xg_per_shot",
+        "xg_sb_conceded": "xg_conceded",
+    }
+    brut["meta"]["source_xg"] = "modele_maison"
+    for p in brut["profil"]:
+        p["id"] = correspondance.get(p["id"], p["id"])
+    for prev in brut["prevision"]:
+        prev["cible"] = correspondance.get(prev["cible"], prev["cible"])
+    for ind in brut["changement_de_style"]["indicateurs"]:
+        ind["id"] = correspondance.get(ind["id"], ind["id"])
+    rapport = Rapport.model_validate(brut)
+    ids = {p.id for p in rapport.profil}
+    assert {"xg_generated", "xg_per_shot", "xg_conceded"} <= ids
+    assert not (ids & set(correspondance))
+
+
+def test_nombres_dynamiques_seuil_non_entier_et_niveau(brut: dict) -> None:
+    brut["changement_de_style"]["seuil"] = 1.5
+    brut["prevision"][0]["niveau"] = 0.9
+    rapport = Rapport.model_validate(brut)
+    nombres = nombres_dynamiques_autorises(rapport)
+    assert "1,5" in nombres
+    assert "2" not in nombres  # 1,5 ne doit pas être ajouté sous forme arrondie entière
+    assert "90" in nombres
