@@ -81,3 +81,8 @@
   - Scores OOF (`28 008` tirs `train`) : **log-loss = `0,274779`**, **Brier = `0,077472`** (vs constante OOF : log-loss = `0,310781`, Brier = `0,084829` ; gain : `-0,036003` log-loss / `-0,007358` Brier).
   - Calibration OOF en 5 quantiles : écart absolu maximal `0,0031`.
   - Prédictions OOF sauvegardées dans `data/processed/xg/oof_baseline.parquet` (ignoré par git via `*.parquet`).
+- **Régression logistique L2 (étape 2.3, `src/models/xg_logreg.py`)** : `FeatureUnion` réutilisant `make_preprocessor(scale_numeric=True)` + 3 transformations déterministes (`log1p(distance_to_goal)`, `distance_to_goal²`, `|y - 40|`) ; sans `class_weight` ; `C ∈ (0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0)` sélectionné par CV groupée imbriquée (`C` retenu par pli externe : `[10.0, 3.0, 3.0, 3.0, 3.0]`).
+  - Scores OOF (`28 008` tirs `train`) : **log-loss = `0,255718`**, **Brier = `0,072035`** (vs baseline : `-0,019060` log-loss, IC 95 % bootstrap par match `[-0,021585, -0,016487]` ; `-0,005437` Brier, IC 95 % `[-0,006199, -0,004618]` ; amélioration sur les 5 plis).
+  - Calibration OOF : somme xG = **`2 623,85`** vs **`2 621`** buts observés (`+2,85`) ; écart max en 5 quantiles = `0,0051`.
+  - Colinéarités signalées (non corrigées en silence) : `distance_to_goal` (`-2,6302`) vs `distance_to_goal²` (`+0,9135`) et `log1p_distance_to_goal` (`+0,8066`) ; `has_key_pass` (`-0,4871`) vs modalités `"none"` des colonnes `kp_*` ; `kp_through_ball` et `kp_technique_Through Ball` identiques (`+0,5693`).
+  - Prédictions OOF sauvegardées dans `data/processed/xg/oof_logreg.parquet`.
