@@ -73,3 +73,11 @@
 ## Gel du socle de données (étape 1.9)
 - Tables attendues dans `data/processed/` : 1 517 matchs (`all_matches`, `match_splits`), 37 488 tirs, 400 penaltys, 3 034 lignes d'indicateurs (4 ligues), 42 096 lignes `player_match_stats`. Dictionnaire : `docs/dictionnaire_donnees.md` (généré, `python -m src.common.make_dictionary`).
 - **Tag `v0.1-data`** : à poser sur le commit de l'étape 1.9. **À confirmer en groupe** : le tag est-il publié sur GitHub ou gardé local ? (la consigne initiale était local seulement).
+
+## xG maison (Partie 2, branche `feat/p2-xg`)
+- **Matrice de variables (étape 2.1, `src/models/xg_features.py`)** : 22 variables connues avant le tir (6 numériques, 8 booléennes, 8 catégorielles) ; 0 colonne de `shots_reference.parquet` ni identifiant ; imputation neutre `0.0` sur `kp_length` / `kp_angle` manquants (`7 833` tirs sur `train`) en conservant `has_key_pass` ; regroupement `"Other"` (`< 50` tirs) ajusté strictement dans chaque pli ; `X_train` encodé = `28 008 × 58` (`0` NaN). Validation croisée groupée `GroupKFold(n_splits=5)` par `match_id`, seed `42` (taux de buts par pli : `8,73 %` à `9,71 %`).
+- **Baseline de référence (étape 2.2, `src/models/xg_baseline.py`)** : taux de buts lissé par zone géométrique (`distance_to_goal` × `shot_angle`), 8 tranches de distance × 3 d'angle avec fusions géométriques déterministes (17 zones, effectif min `109` tirs sur `train`, aucune zone sous `100` tirs).
+  - Grille de lissage `m` : `(0, 5, 10, 20, 50, 100, 200)` ; sélection imbriquée strictement sur les 4 plis d'entraînement (`m` retenu par pli externe : `[20, 20, 20, 10, 10]`).
+  - Scores OOF (`28 008` tirs `train`) : **log-loss = `0,274779`**, **Brier = `0,077472`** (vs constante OOF : log-loss = `0,310781`, Brier = `0,084829` ; gain : `-0,036003` log-loss / `-0,007358` Brier).
+  - Calibration OOF en 5 quantiles : écart absolu maximal `0,0031`.
+  - Prédictions OOF sauvegardées dans `data/processed/xg/oof_baseline.parquet` (ignoré par git via `*.parquet`).
