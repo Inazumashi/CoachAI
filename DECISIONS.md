@@ -86,3 +86,12 @@
   - Calibration OOF : somme xG = **`2 623,85`** vs **`2 621`** buts observés (`+2,85`) ; écart max en 5 quantiles = `0,0051`.
   - Colinéarités signalées (non corrigées en silence) : `distance_to_goal` (`-2,6302`) vs `distance_to_goal²` (`+0,9135`) et `log1p_distance_to_goal` (`+0,8066`) ; `has_key_pass` (`-0,4871`) vs modalités `"none"` des colonnes `kp_*` ; `kp_through_ball` et `kp_technique_Through Ball` identiques (`+0,5693`).
   - Prédictions OOF sauvegardées dans `data/processed/xg/oof_logreg.parquet`.
+- **LightGBM (étape 2.4, `src/models/xg_gbm.py`)** : mêmes variables (`make_preprocessor(scale_numeric=False)` ajusté strictement dans chaque pli) et mêmes 5 plis CV ; recherche aléatoire de 40 configurations (seed `42`) avec arrêt anticipé (`early_stopping_rounds=50`) sur un sous-ensemble interne groupé par `match_id` (`GroupShuffleSplit`, 15 %, disjoint du pli de validation externe).
+  - Meilleure configuration (`config_id=17`) : `num_leaves=6`, `learning_rate=0,0778`, `min_child_samples=72`, `subsample=0,7848`, `colsample_bytree=0,6645`, `reg_lambda=5,0104`.
+  - Test des contraintes de monotonie (`distance_to_goal`: `-1`, `shot_angle`: `+1`) : sans contrainte `log-loss = 0,255111` / `Brier = 0,072038` ; **avec contraintes monotones** `log-loss = 0,254993` / `Brier = 0,071958` (`-0,000118` log-loss).
+  - Calibration OOF : somme xG = **`2 621,20`** vs **`2 621`** buts observés (`+0,20`) ; écart max en 5 quantiles = `0,0022`.
+  - Comparaison OOF appariée (IC 95 % bootstrap par match, 1 000 rééchantillonnages, seed `42`) :
+    - `gbm - baseline` : log-loss **`-0,019786`** (`[-0,022212, -0,017472]`), Brier **`-0,005514`** (`[-0,006280, -0,004782]`) — significatif.
+    - `gbm - logreg` : log-loss **`-0,000726`** (**`[-0,001818, +0,000451]`**), Brier **`-0,000077`** (**`[-0,000375, +0,000210]`**) — **les deux IC 95 % incluent `0`**.
+  - Prédictions OOF sauvegardées dans `data/processed/xg/oof_gbm.parquet`.
+  - **Recommandation (règle de la bible) — À confirmer en groupe** : LightGBM ne bat pas la régression logistique de manière statistiquement claire sur `train` (les IC 95 % de `gbm - logreg` contiennent `0` pour log-loss et Brier). Selon la règle de la bible, la **régression logistique** est recommandée par simplicité et interprétabilité (le choix final reste à confirmer en groupe après l'évaluation finale de l'étape 2.5).
