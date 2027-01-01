@@ -14,6 +14,7 @@ Les colonnes `Manquants` donnent le nombre et la part de valeurs nulles ; `Min /
 - `penalties`
 - `team_match_indicators`
 - `team_match_indicators_4ligues`
+- `shots_scored`
 - `player_match_stats`
 
 ## `all_matches`
@@ -278,9 +279,9 @@ Les colonnes `Manquants` donnent le nombre et la part de valeurs nulles ; `Min /
 ## `team_match_indicators_4ligues`
 
 - **Chemin** : `data/processed/team_match_indicators_4ligues.parquet`
-- **Lignes × colonnes** : 3 034 × 25
+- **Lignes × colonnes** : 3 034 × 28
 - **Clé primaire attendue** : `match_id, team` — unique
-- **Rôle** : 15 indicateurs par équipe et par match sur les 4 ligues : table des modèles P3 à P5 (étape 1.4).
+- **Rôle** : 15 indicateurs par équipe et par match sur les 4 ligues : table des modèles P3 à P5 (étape 1.4, enrichie en étape 2.7 avec le xG maison `logreg` côte à côte avec la référence StatsBomb `xg_sb_*`).
 
 | Colonne | Type | Manquants | Min / Max ou cardinalité | Exemple |
 | :--- | :--- | ---: | :--- | :--- |
@@ -308,7 +309,36 @@ Les colonnes `Manquants` donnent le nombre et la part de valeurs nulles ; `Min /
 | `xg_sb_generated` | float64 | 0 (0.0 %) | 0 / 4.93971 | 0.486011 |
 | `xg_sb_per_shot` | float64 | 1 (0.0 %) | 0.00719834 / 0.359683 | 0.0486011 |
 | `xg_sb_conceded` | float64 | 0 (0.0 %) | 0 / 4.93971 | 1.68835 |
+| `xg_generated` | float64 | 0 (0.0 %) | xG maison hors pénaltys (somme `shots_scored`) | 0.925 |
+| `xg_per_shot` | float64 | 1 (0.03 %) | xG maison moyen / tir (`NaN` si 0 tir hors pénalty) | 0.066 |
+| `xg_conceded` | float64 | 0 (0.0 %) | xG maison concédé (= `xg_generated` adverse) | 1.380 |
 | `counter_attack_shots_pct` | float64 | 1 (0.0 %) | 0 / 100 | 10 |
+
+## `shots_scored`
+
+- **Chemin** : `data/processed/xg/shots_scored.parquet` (non versionné, ignoré par `.gitignore`)
+- **Lignes × colonnes** : 37 488 × 11
+- **Clé primaire attendue** : `shot_id` — unique
+- **Rôle** : Tous les tirs hors pénaltys notés avec le modèle xG maison final (`logreg`, `C = 1.0`) sans fuite de données (étape 2.7).
+- **Règles anti-fuite et séparation** :
+  - Coupure temporelle unique au `2016-03-07` (`split == "train"` ≤ `2016-03-07`, `split == "test"` > `2016-03-07`, `split == "demo"` = Clásico `267533`).
+  - `split == "train"` (`28 008` tirs) : prédictions strictement hors-pli depuis `oof_logreg.parquet` (`xg_source = "oof_logreg"`).
+  - `split == "test"` (`9 451` tirs, évalué une seule fois) et `split == "demo"` (`29` tirs) : notés par `model_logreg.joblib` (`xg_source = "model_logreg"`).
+  - Les `400` pénaltys restent strictement séparés dans `data/processed/penalties.parquet`.
+
+| Colonne | Type | Rôle |
+| :--- | :--- | :--- |
+| `shot_id` | str | Identifiant unique du tir (`shots.parquet`) |
+| `match_id` | int64 | Identifiant du match |
+| `competition_id` | int64 | Identifiant de la ligue (`2`, `7`, `11`, `12`) |
+| `match_date` | str | Date du match (`YYYY-MM-DD`) |
+| `team` | str | Équipe tireuse (normalisée) |
+| `opponent` | str | Équipe adverse (normalisée) |
+| `player` | str | Joueur tireur |
+| `split` | str | `train`, `test` ou `demo` |
+| `is_goal` | int64 | Cible binaire (`1` si but hors pénalty, `0` sinon) |
+| `xg` | float64 | Probabilité prédite strictement dans `(0, 1)` |
+| `xg_source` | str | `oof_logreg` (`train`) ou `model_logreg` (`test`/`demo`) |
 
 ## `player_match_stats`
 

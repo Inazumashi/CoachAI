@@ -86,6 +86,50 @@ pytest -v
 
 Documents de référence : `docs/indicateurs.md` (les 15 indicateurs), `docs/contrat_json.md` (contrat JSON), `docs/dictionnaire_donnees.md` (tables de `data/processed/`) et `DECISIONS.md` (décisions figées).
 
+## Partie 2 — Modèle xG maison (M1)
+
+- **Architecture retenue** : `LogisticRegression` L2 (`C = 1.0`, `solver="lbfgs"`, sans `class_weight`), **hors pénaltys** (`37 488` tirs ; `400` pénaltys isolés dans `penalties.parquet`). Sélection effectuée **avant lecture du split `test`** par validation croisée groupée par `match_id` (`GroupKFold`, 5 plis, seed `42`). LightGBM a été écarté par règle de parcimonie (les IC 95 % bootstrap de `gbm - logreg` incluent `0` en log-loss et Brier).
+- **Résultats finaux sur `test` (évaluation unique, `9 451` tirs, `945` buts)** :
+
+| Modèle | `log_loss` | `brier` | `AUC` |
+| :--- | :---: | :---: | :---: |
+| `constant` (taux `train` = `9,36 %`) | `0,325297` | `0,090033` | `0,500000` |
+| `baseline` (zones lissées, `m = 10`) | `0,288626` | `0,083103` | `0,747117` |
+| **`logreg` (retenu, `C = 1.0`)** | **`0,267317`** | **`0,076738`** | **`0,797755`** |
+| `statsbomb_ref` (référence externe) | `0,256605` | `0,073155` | `0,817731` |
+
+- **Cohérence équipe-match vs StatsBomb (`764` lignes `test`)** : Pearson `r = 0,9307`, Spearman `ρ = 0,9315`, `MAE = 0,1907`.
+- **Notebooks de référence** : `notebooks/08_xg_evaluation.ipynb` (évaluation finale et calibration) et `notebooks/09_xg_shap.ipynb` (SHAP, concepts football regroupés et courbes contrefactuelles).
+- **Limites assumées** : absence de `shot_freeze_frame` (position du gardien et des défenseurs), hausse du taux de buts entre `train` (`9,36 %`) et `test` (`10,00 %`), colinéarités documentées dans `DECISIONS.md` (distance / `log1p` / `distance²`, `has_key_pass` vs modalités `"none"`, doublon `kp_through_ball` / `kp_technique_Through Ball`), périmètre hors pénaltys.
+
+### Reproduction du pipeline Partie 2
+
+```bash
+# 2.1 Vérification de la matrice de variables (liste blanche) et des plis CV
+python -m src.models.xg_features
+
+# 2.2 Référence simple par zones lissées -> oof_baseline.parquet
+python -m src.models.xg_baseline
+
+# 2.3 Régression logistique L2 -> oof_logreg.parquet
+python -m src.models.xg_logreg
+
+# 2.4 LightGBM + test monotonie -> oof_gbm.parquet
+python -m src.models.xg_gbm
+
+# 2.5 Entraînement final sur train -> model_logreg.joblib, metadata.json
+python -m src.models.xg_train
+#     ATTENTION : évaluation UNIQUE sur test (refuse d'écraser metrics_test.json sans --force)
+python -m src.models.xg_evaluate
+
+# 2.6 Explicabilité SHAP (strictement sur train)
+python -m src.models.xg_explain
+
+# 2.7 Notation de tous les tirs (train=OOF, test/demo=model_logreg) + branchement indicateurs
+python -m src.models.xg_score_shots
+python -m src.indicators.compute_all_leagues
+```
+
 ## Données et licence StatsBomb
 
 Ce projet utilise les données publiques **StatsBomb Open Data** via la bibliothèque `statsbombpy`.  

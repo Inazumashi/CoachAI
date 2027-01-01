@@ -16,7 +16,7 @@
 - **PPDA** : définition classique, **sans** les événements « pression ». Formule figée dans `docs/indicateurs.md` (v1.2, définition inchangée depuis la v1.1).
 - **Seuil de passe longue** : `LONG_PASS_MIN_LENGTH = 35.0` unités StatsBomb (~32 mètres, Q84 global), retenu par **convention** (contrairement au seuil gardien `40.0` issu d'un creux bimodal observé).
 - **PPDA : variante de diagnostic** : `compute_ppda(..., include_pressures=True)` n'est **pas** l'indicateur officiel ; elle sert seulement à comparer les classements (`python -m src.indicators.audit_ppda`).
-- **xG StatsBomb temporaire** : les indicateurs de création/finition et de transition (#12, #13, #14) utilisent temporairement la colonne native `shot_statsbomb_xg` (hors penaltys) en attendant l'entraînement et l'intégration de notre modèle xG interne sur les 4 championnats (`all_matches.parquet`).
+- **xG maison intégré (Partie 2, étape 2.7)** : les indicateurs de création/finition et de transition (#12, #13, #14 : `xg_generated`, `xg_per_shot`, `xg_conceded`) portent désormais le **xG maison** (`logreg`, hors pénaltys). Les colonnes StatsBomb (`xg_sb_generated`, `xg_sb_per_shot`, `xg_sb_conceded`) sont conservées côte à côte comme référence externe.
 
 ## Protocole expérimental et match de démo
 - **Règle par match (anti-fuite)** : pour toute analyse ou prédiction d'un match à une date $D$, seuls les matchs strictement antérieurs (`match_date < D`) sont autorisés (`src/common/history.py::get_previous_matches`).
@@ -95,6 +95,7 @@
     - `gbm - logreg` : log-loss **`-0,000726`** (**`[-0,001818, +0,000451]`**), Brier **`-0,000077`** (**`[-0,000375, +0,000210]`**) — **les deux IC 95 % incluent `0`**.
   - Prédictions OOF sauvegardées dans `data/processed/xg/oof_gbm.parquet`.
   - **Recommandation (règle de la bible) — À confirmer en groupe** : LightGBM ne bat pas la régression logistique de manière statistiquement claire sur `train` (les IC 95 % de `gbm - logreg` contiennent `0` pour log-loss et Brier). Selon la règle de la bible, la **régression logistique** est recommandée par simplicité et interprétabilité (le choix final reste à confirmer en groupe après l'évaluation finale de l'étape 2.5).
+  - **Note de clôture (2027-01-01)** : choix tranché et validé en faveur de **`logreg`** avant l'exécution unique de l'étape 2.5 sur `test`.
 - **Décision finale et évaluation unique sur `test` (étape 2.5, `xg_train.py`, `xg_evaluate.py`, `notebooks/08_xg_evaluation.ipynb`)** :
   - **Décision actée avant lecture de `test`** : modèle retenu = **régression logistique L2 (`logreg`)**, réentraînée sur tout `train` (`28 008` tirs, `C = 1,0` ; baseline zone `m = 10` ; constante `0,093580`).
   - **Scores sur `test` (`9 451` tirs, `382` matchs, `945` buts, taux de buts `10,00 %` vs `9,36 %` en `train`)** :
@@ -120,3 +121,6 @@
     - Par split : `train` `28 008` tirs / `2 621` buts / **`2 623,85` xG** (`+2,85`), `test` `9 451` tirs / `945` buts / **`898,21` xG** (`-46,79`), `demo` `29` tirs / `3` buts / **`2,31` xG** (`-0,69`).
     - Par ligue : Premier League `9 817` / `914` / `963,64` (`+49,64`), Ligue 1 `8 723` / `852` / `789,84` (`-62,16`), La Liga `9 071` / `945` / `919,59` (`-25,41`), Serie A `9 877` / `858` / `851,30` (`-6,70`).
   - **Branchement dans `team_match_indicators_4ligues.parquet` (`3 034 × 28`)** : ajout de `xg_generated`, `xg_per_shot` (`1` `NaN` pour le match à `0` tir hors pénalty), `xg_conceded` en **conservant intégralement** `xg_sb_generated`, `xg_sb_per_shot`, `xg_sb_conceded` côte à côte. Conservation exacte vérifiée (`somme(xg_generated) = somme(xg_conceded) = 3 524,3691`).
+- **Gel documentaire et propreté du dépôt (étape 2.8, checklist P2)** :
+  - **Figé en V1 (M1)** : `logreg` (`C = 1.0`, 22 variables pré-tir, hors pénaltys), coupure temporelle `2016-03-07`, évaluation `test` unique (`metrics_test.json` verrouillé), `shots_scored.parquet` (`oof_logreg` pour `train`, `model_logreg` pour `test`/`demo`), `team_match_indicators_4ligues.parquet` (`3 034 × 28` avec `xg_sb_*` conservés), `data/processed/xg/` ignoré dans `.gitignore`, notebooks `08` et `09` exécutés.
+  - **Reporté en V2 (hors périmètre P2)** : intégration de `shot_freeze_frame` (position gardien/défenseurs) ou de données de tracking (`pitchacker`), déduplication des colinéarités mineures documentées en 2.3 (non touchées après lecture du `test`), modélisation dédiée des pénaltys.

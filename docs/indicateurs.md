@@ -164,6 +164,8 @@ $$X_{dans\_repere\_de\_A} = 120.0 - X_{evenement\_de\_B}$$
 
 ### Bloc 5 : Création et finition
 
+> **Branchement du xG maison (Partie 2, étape 2.7) :** dans `data/processed/team_match_indicators_4ligues.parquet` (`3 034 × 28`), les colonnes **`xg_generated`**, **`xg_per_shot`** (`NaN` si 0 tir hors pénalty) et **`xg_conceded`** portent désormais le **xG maison** (`logreg`, issu de `shots_scored.parquet` : `oof_logreg` pour `train`, `model_logreg` pour `test` et `demo`). Les colonnes de référence externe StatsBomb **`xg_sb_generated`**, **`xg_sb_per_shot`** et **`xg_sb_conceded`** sont intégralement conservées côte à côte pour comparaison. Tous ces indicateurs restent **strictement hors pénaltys** (`400` pénaltys isolés dans `penalties.parquet`).
+
 #### 12. xG généré (hors penaltys)
 * **Description :** Volume total d'occasions de but créées dans le jeu ouvert et sur coups de pied arrêtés normaux (hors penaltys).
 * **Formule :**
