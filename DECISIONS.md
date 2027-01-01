@@ -95,3 +95,17 @@
     - `gbm - logreg` : log-loss **`-0,000726`** (**`[-0,001818, +0,000451]`**), Brier **`-0,000077`** (**`[-0,000375, +0,000210]`**) — **les deux IC 95 % incluent `0`**.
   - Prédictions OOF sauvegardées dans `data/processed/xg/oof_gbm.parquet`.
   - **Recommandation (règle de la bible) — À confirmer en groupe** : LightGBM ne bat pas la régression logistique de manière statistiquement claire sur `train` (les IC 95 % de `gbm - logreg` contiennent `0` pour log-loss et Brier). Selon la règle de la bible, la **régression logistique** est recommandée par simplicité et interprétabilité (le choix final reste à confirmer en groupe après l'évaluation finale de l'étape 2.5).
+- **Décision finale et évaluation unique sur `test` (étape 2.5, `xg_train.py`, `xg_evaluate.py`, `notebooks/08_xg_evaluation.ipynb`)** :
+  - **Décision actée avant lecture de `test`** : modèle retenu = **régression logistique L2 (`logreg`)**, réentraînée sur tout `train` (`28 008` tirs, `C = 1,0` ; baseline zone `m = 10` ; constante `0,093580`).
+  - **Scores sur `test` (`9 451` tirs, `382` matchs, `945` buts, taux de buts `10,00 %` vs `9,36 %` en `train`)** :
+    - `constant` : log-loss = `0,325297` | Brier = `0,090033` | AUC = `0,500000`
+    - `baseline` : log-loss = `0,288626` | Brier = `0,083103` | AUC = `0,747117`
+    - **`logreg` (retenu)** : **log-loss = `0,267317`** | **Brier = `0,076738`** | **AUC = `0,797755`**
+    - `statsbomb_ref` (externe) : log-loss = `0,256605` | Brier = `0,073155` | AUC = `0,817731`
+  - **IC 95 % bootstrap par match (2 000 tirages, seed `42`)** :
+    - `logreg - constant` : log-loss **`-0,057980`** (`[-0,064902, -0,050968]`), Brier **`-0,013295`** (`[-0,015353, -0,011139]`).
+    - `logreg - baseline` : log-loss **`-0,021309`** (`[-0,025755, -0,017039]`), Brier **`-0,006365`** (`[-0,007805, -0,005049]`).
+    - `logreg - statsbomb_ref` : log-loss **`+0,010711`** (`[+0,006626, +0,014751]`), Brier **`+0,003582`** (`[+0,002399, +0,004766]`).
+  - **Sommes xG sur `test`** : `logreg = 898,21` (`-46,79` vs `945` buts), `statsbomb_ref = 888,60` (`-56,40` vs `945` buts). Détail par ligue (`logreg` vs buts) : Premier League `234,67 / 244`, Ligue 1 `194,25 / 224`, La Liga `239,74 / 247`, Serie A `229,54 / 230`.
+  - **Comparaison équipe-match (`764` lignes) vs StatsBomb** : Pearson **`0,9307`**, Spearman **`0,9315`**, MAE **`0,1907`**.
+  - **Limites actées (aucun réajustement après test)** : absence de `shot_freeze_frame` (position gardien/défenseurs), hausse du taux de buts `train` (`9,36 %`) → `test` (`10,00 %`), colinéarités documentées à l'étape 2.3.
