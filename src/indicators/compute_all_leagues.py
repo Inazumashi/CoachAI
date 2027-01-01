@@ -194,6 +194,13 @@ def main() -> None:
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     result.to_parquet(OUTPUT_PATH, index=False)
 
+    shots_scored_path = PROJECT_ROOT / "data" / "processed" / "xg" / "shots_scored.parquet"
+    if shots_scored_path.exists():
+        from src.indicators.attach_xg_model import attach_model_xg
+
+        result = attach_model_xg(result, pd.read_parquet(shots_scored_path))
+        result.to_parquet(OUTPUT_PATH, index=False)
+
     print(f"\nFichier enregistré : {OUTPUT_PATH}")
     print(f"Dimensions : {result.shape[0]} lignes × {result.shape[1]} colonnes")
 
